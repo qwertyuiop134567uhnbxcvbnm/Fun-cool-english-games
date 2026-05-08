@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Baseball Clicker 2026: Mega Roster</title>
+    <style>
+        body { text-align: center; font-family: 'Segoe UI', sans-serif; background: #0e3d1c; color: white; margin: 0; overflow-x: hidden; }
+        .stats-panel { background: rgba(0,0,0,0.85); padding: 15px; border-bottom: 4px solid #ffca28; position: sticky; top: 0; z-index: 50; }
+        #runs { font-size: 45px; color: #ffca28; text-shadow: 2px 2px black; }
+        #pitch { height: 280px; display: flex; justify-content: center; align-items: center; position: relative; }
+        #main-ball { width: 140px; cursor: pointer; transition: transform 0.1s; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.5)); }
+        #main-ball:active { transform: scale(0.85); }
+        .hr-ball { position: absolute; width: 40px; pointer-events: none; animation: flyOut 0.8s ease-out forwards; z-index: 5; }
+        @keyframes flyOut {
+            0% { transform: translate(0,0) scale(1); opacity: 1; }
+            100% { transform: translate(300px, -500px) scale(0.1); opacity: 0; }
+        }
+        .shop-btn { background: #ffca28; border: none; padding: 15px 50px; font-weight: bold; border-radius: 50px; font-size: 24px; cursor: pointer; margin: 20px; box-shadow: 0 6px #b08d00; transition: 0.2s; }
+        #shop-menu { display: none; position: fixed; top: 5%; left: 5%; width: 90%; height: 85%; background: #f4f4f4; color: #222; border-radius: 25px; z-index: 100; box-shadow: 0 0 100px rgba(0,0,0,0.9); border: 5px solid #2e7d32; }
+        .tab-bar { display: flex; background: #2e7d32; border-radius: 18px 18px 0 0; }
+        .tab { flex: 1; padding: 20px; cursor: pointer; font-weight: bold; color: #fff; text-align: center; font-size: 18px; }
+        .tab.active { background: #ffca28; color: #000; }
+        .content-area { height: calc(100% - 120px); overflow-y: auto; padding: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 15px; }
+        .card { background: white; border: 2px solid #ddd; padding: 15px; border-radius: 15px; text-align: left; }
+        .card b { display: block; font-size: 19px; color: #1b5e20; margin-bottom: 5px; }
+        .card button { width: 100%; margin-top: 10px; padding: 10px; background: #2e7d32; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .card button:disabled { background: #bbb; }
+        .close-shop { float: right; margin: 10px 25px; font-size: 40px; cursor: pointer; color: #666; }
+    </style>
+</head>
+<body>
+
+    <div class="stats-panel">
+        <div id="runs">0 Runs</div>
+        <div><b>RPS:</b> <span id="rps">0</span> | <b>Click Power:</b> <span id="pow">1</span></div>
+        <button onclick="resetGame()" style="margin-top:10px; background:#d32f2f; color:white; border:none; padding:5px 10px; border-radius:5px; cursor:pointer;">RESET PROGRESS</button>
+    </div>
+
+    <div id="pitch">
+        <svg id="main-ball" viewBox="0 0 100 100" onclick="hitBall(event)">
+            <circle cx="50" cy="50" r="48" fill="white" stroke="#ccc" stroke-width="1" />
+            <path d="M20,20 Q50,50 20,80" fill="none" stroke="#d32f2f" stroke-width="3" stroke-dasharray="3"/>
+            <path d="M80,20 Q50,50 80,80" fill="none" stroke="#d32f2f" stroke-width="3" stroke-dasharray="3"/>
+        </svg>
+    </div>
+
+    <button class="shop-btn" onclick="openShop()">🛒 OPEN SHOP</button>
+
+    <div id="shop-menu">
+        <span class="close-shop" onclick="closeShop()">&times;</span>
+        <div class="tab-bar">
+            <div id="tab1" class="tab active" onclick="switchTab('players')">PLAYERS (UPGRADES)</div>
+            <div id="tab2" class="tab" onclick="switchTab('leagues')">TEAMS & LEAGUES</div>
+        </div>
+        <div id="players-list" class="content-area"></div>
+        <div id="leagues-list" class="content-area" style="display:none"></div>
+    </div>
+
+    <script>
+        let runs = 0, rps = 0, clickPow = 1;
+
+        // Expanded Famous Players for 2026
+        const players = [
+            { name: "Shohei Ohtani", cost: 15, pow: 1 },
+            { name: "Aaron Judge", cost: 150, pow: 12 },
+            { name: "Bobby Witt Jr.", cost: 800, pow: 65 },
+            { name: "Juan Soto", cost: 4000, pow: 350 },
+            { name: "Tarik Skubal", cost: 12000, pow: 1100 },
+            { name: "Paul Skenes", cost: 50000, pow: 5200 },
+            { name: "Gunnar Henderson", cost: 150000, pow: 18000 },
+            { name: "Ronald Acuña Jr.", cost: 600000, pow: 75000 },
+            { name: "Konnor Griffin (Rookie)", cost: 2000000, pow: 280000 },
+            { name: "Yordan Alvarez", cost: 8000000, pow: 1200000 },
+            { name: "Mookie Betts", cost: 30000000, pow: 5000000 }
+        ];
+
+        const teams = [
+            { name: "Sandlot Sluggers", cost: 50, rps: 1, league: "Little League" },
+            { name: "Tomball Cougars (TX)", cost: 400, rps: 10, league: "High School Elite" },
+            { name: "Venice Indians (FL)", cost: 1800, rps: 50, league: "High School Elite" },
+            { name: "LSU Tigers", cost: 8000, rps: 250, league: "College World Series" },
+            { name: "St. John Bosco Braves", cost: 30000, rps: 1200, league: "High School Elite" },
+            { name: "UCLA Bruins", cost: 100000, rps: 4500, league: "College World Series" },
+            { name: "NY Yankees", cost: 500000, rps: 25000, league: "MLB Pro" },
+            { name: "LA Dodgers", cost: 2500000, rps: 150000, league: "MLB Pro" },
+            { name: "Team Japan (WBC)", cost: 20000000, rps: 1500000, league: "World Series" },
+            { name: "Team Venezuela (2026 Champs)", cost: 100000000, rps: 10000000, league: "World Series" }
+        ];
+
+        function loadGame() {
+            const saved = localStorage.getItem("baseballSave_v3");
+            if (saved) {
+                const data = JSON.parse(saved);
+                runs = data.runs; rps = data.rps; clickPow = data.pow;
+                data.pCosts.forEach((c, i) => { if(players[i]) players[i].cost = c; });
+                data.tCosts.forEach((c, i) => { if(teams[i]) teams[i].cost = c; });
+            }
+            updateUI();
+        }
+
+        function saveGame() {
+            const data = {
+                runs: runs, rps: rps, pow: clickPow,
+                pCosts: players.map(p => p.cost),
+                tCosts: teams.map(t => t.cost)
+            };
+            localStorage.setItem("baseballSave_v3", JSON.stringify(data));
+        }
+
+        function resetGame() {
+            if(confirm("Are you sure you want to reset all progress?")) {
+                localStorage.removeItem("baseballSave_v3");
+                location.reload();
+            }
+        }
+
+        function hitBall(e) {
+            runs += clickPow;
+            createHRAnimation(e.clientX, e.clientY);
+            updateUI();
+            saveGame();
+        }
+
+        function createHRAnimation(x, y) {
+            const ball = document.createElement('img');
+            ball.src = "https://icons8.com";
+            ball.className = 'hr-ball';
+            ball.style.left = (x - 20) + 'px';
+            ball.style.top = (y - 20) + 'px';
+            document.body.appendChild(ball);
+            setTimeout(() => ball.remove(), 800);
+        }
+
+        function openShop() { 
+            document.getElementById('shop-menu').style.display = 'block'; 
+            renderList();
+        }
+        function closeShop() { document.getElementById('shop-menu').style.display = 'none'; }
+
+        function switchTab(type) {
+            document.getElementById('players-list').style.display = (type === 'players' ? 'grid' : 'none');
+            document.getElementById('leagues-list').style.display = (type === 'leagues' ? 'grid' : 'none');
+            document.getElementById('tab1').classList.toggle('active', type === 'players');
+            document.getElementById('tab2').classList.toggle('active', type === 'leagues');
+        }
+
+        function renderList() {
+            document.getElementById('players-list').innerHTML = players.map((p, i) => `
+                <div class="card">
+                    <b>${p.name}</b><small>+${p.pow.toLocaleString()} Click Power</small>
+                    <button onclick="buyPlayer(${i})" ${runs < p.cost ? 'disabled' : ''}>Cost: ${p.cost.toLocaleString()}</button>
+                </div>
+            `).join('');
+
+            document.getElementById('leagues-list').innerHTML = teams.map((t, i) => `
+                <div class="card">
+                    <small style="color:green; font-weight:bold; font-size:11px;">${t.league}</small>
+                    <b>${t.name}</b><small>+${t.rps.toLocaleString()} RPS</small>
+                    <button onclick="buyTeam(${i})" ${runs < t.cost ? 'disabled' : ''}>Cost: ${t.cost.toLocaleString()}</button>
+                </div>
+            `).join('');
+        }
+
+        function buyPlayer(i) {
+            if (runs >= players[i].cost) {
+                runs -= players[i].cost;
+                clickPow += players[i].pow;
+                players[i].cost = Math.floor(players[i].cost * 1.6);
+                updateUI(); renderList(); saveGame();
+            }
+        }
+
+        function buyTeam(i) {
+            if (runs >= teams[i].cost) {
+                runs -= teams[i].cost;
+                rps += teams[i].rps;
+                teams[i].cost = Math.floor(teams[i].cost * 1.8);
+                updateUI(); renderList(); saveGame();
+            }
+        }
+
+        setInterval(() => { runs += rps; updateUI(); if(rps > 0) saveGame(); }, 1000);
+
+        function updateUI() {
+            document.getElementById('runs').innerText = Math.floor(runs).toLocaleString() + " Runs";
+            document.getElementById('rps').innerText = rps.toLocaleString();
+            document.getElementById('pow').innerText = clickPow.toLocaleString();
+        }
+
+        window.onload = loadGame;
+    </script>
+</body>
+</html>
